@@ -49,7 +49,7 @@ tg-notes-bot/
 1. **Клонируй репозиторий**
 
    ```bash
-   git clone <ссылка-на-репозиторий>
+   git clone https://github.com/waryzz/tg-notes-bot
    cd tg-notes-bot
    ```
 
