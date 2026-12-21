@@ -7,7 +7,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.enums import ParseMode
 from aiogram.client.default import DefaultBotProperties
 
-from data.database import init_db
+from data.database import Database
 from services.logger import setup_logger
 
 from handlers.main import rt as main_rt
@@ -22,10 +22,18 @@ default = DefaultBotProperties(parse_mode=ParseMode.HTML)
 logger = logging.getLogger()
 
 async def main(): 
-	await init_db()
+	repo = Database()
+	await repo.connection()
+
+	dp["repo"] = repo
+
 	dp.include_router(main_rt)
 	dp.include_router(search_rt)
-	await dp.start_polling(bot)
+
+	try:
+		await dp.start_polling(bot)
+	finally: 
+		await repo.close()
 
 if __name__ == "__main__": 
 	setup_logger()

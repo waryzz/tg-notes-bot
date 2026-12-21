@@ -7,7 +7,7 @@ from aiogram.fsm.state import State, StatesGroup
 from locales import ru as t
 from keyboards.inline import search_results_kb
 
-from data.database import search_notes
+from data.database import Database
 
 
 rt = Router()
@@ -28,14 +28,14 @@ async def search_start(cl: CallbackQuery, state: FSMContext):
 
 # Обработчик получения поискового запроса
 @rt.message(SearchState.query)
-async def search_query(ms: Message, state: FSMContext):
+async def search_query(ms: Message, state: FSMContext, repo: Database):
 	data = await state.get_data()
 	query = ms.text
 
 	await ms.bot.delete_message(ms.from_user.id, ms.message_id)
 	await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
 
-	results = await search_notes(ms.from_user.id, query)
+	results = await repo.search_notes(ms.from_user.id, query)
 
 	if not results:
 		text = t.search_empty.format(query=query)
@@ -51,13 +51,13 @@ async def search_query(ms: Message, state: FSMContext):
 
 # Обработчик страниц результатов поиска
 @rt.callback_query(F.data.startswith("search_page:"))
-async def search_page_handler(cl: CallbackQuery, state: FSMContext):
+async def search_page_handler(cl: CallbackQuery, state: FSMContext, repo: Database):
 	page = int(cl.data.split(":")[1])
 
 	data = await state.get_data()
 	query = data.get("query", "")
 
-	results = await search_notes(cl.from_user.id, query)
+	results = await repo.search_notes(cl.from_user.id, query)
 
 	await cl.message.edit_reply_markup(
 		reply_markup=search_results_kb(results or [], page=page)

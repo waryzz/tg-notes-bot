@@ -8,7 +8,7 @@ from aiogram.fsm.state import State, StatesGroup
 from locales import ru as t
 from keyboards.inline import main_kb, stats_nav_kb, notes_list_kb, notes_kb
 
-from data.database import get_stats, create_notes, get_notes, get_note, edit_status_notes, delete_notes
+from data.database import Database
 
 
 rt = Router()
@@ -34,9 +34,9 @@ async def main(cl: CallbackQuery):
 
 # Обработчик статистики
 @rt.callback_query(F.data.startswith("stats:"))
-async def stats(cl: CallbackQuery): 
+async def stats(cl: CallbackQuery, repo: Database): 
 	action = cl.data.split(":")[1]
-	data = await get_stats(cl.from_user.id)
+	data = await repo.get_stats(cl.from_user.id)
 
 	if action == "main": 
 		text = t.stats.format(
@@ -52,7 +52,7 @@ async def stats(cl: CallbackQuery):
 
 # Обработчик функций заметок  
 @rt.callback_query(F.data.startswith("notes:"))
-async def notes(cl: CallbackQuery, state: FSMContext): 
+async def notes(cl: CallbackQuery, state: FSMContext, repo: Database): 
 	action = cl.data.split(":")[1]
 
 	# Создание заметки
@@ -62,17 +62,17 @@ async def notes(cl: CallbackQuery, state: FSMContext):
 		await state.update_data(ms_id = ms.message_id)
 
 	elif action == "list": 
-		stats = await get_stats(cl.from_user.id)
+		stats = await repo.get_stats(cl.from_user.id)
 		text = t.notes_list.format(number=stats["count_notes"])
-		data = await get_notes(cl.from_user.id)
+		data = await repo.get_notes(cl.from_user.id)
 		await cl.message.edit_text(text, reply_markup=notes_list_kb(data))
 
 
 # Обработчик данных о заметки 
 @rt.callback_query(F.data.startswith("note:"))
-async def note_info(cl: CallbackQuery): 
+async def note_info(cl: CallbackQuery, repo: Database): 
 	id = cl.data.split(":")[1]
-	info = await get_note(id)
+	info = await repo.get_note(id)
 
 	text = t.note_info.format(
 		text = info["text"],
@@ -86,15 +86,15 @@ async def note_info(cl: CallbackQuery):
 
 # Обработчик команд навигации заметок 
 @rt.callback_query(F.data.startswith("nots:"))
-async def nots_nav(cl: CallbackQuery):
+async def nots_nav(cl: CallbackQuery, repo: Database):
 	action = cl.data.split(":")[1]
 	id = cl.data.split(":")[2]
-	info = await get_note(id)
+	info = await repo.get_note(id)
 
 	# Перевод статуса в "выполнил"
 	if action == "completed": 
-		await edit_status_notes(id, 1)
-		info = await get_note(id)
+		await repo.edit_status_notes(id, 1)
+		info = await repo.get_note(id)
 		text = t.note_info.format(
 				text = info["text"],
 				category = info["category"],
@@ -105,8 +105,8 @@ async def nots_nav(cl: CallbackQuery):
 
 	# Перевод в статус "вернуть в работу"
 	elif action == "back": 
-		await edit_status_notes(id, 0)
-		info = await get_note(id)
+		await repo.edit_status_notes(id, 0)
+		info = await repo.get_note(id)
 		text = t.note_info.format(
 						text = info["text"],
 						category = info["category"],
@@ -117,8 +117,8 @@ async def nots_nav(cl: CallbackQuery):
 
 	# Удаление заметки 
 	elif action == "delete": 
-		await delete_notes(id)
-		data = await get_notes(cl.from_user.id)
+		await repo.delete_notes(id)
+		data = await repo.get_notes(cl.from_user.id)
 		text = t.notes_list.format(number = len(data))
 		await cl.message.edit_text(text, reply_markup=notes_list_kb(data))
 		await cl.answer("🗑 Заметка удалена!")
@@ -128,10 +128,10 @@ async def nots_nav(cl: CallbackQuery):
 
 # Обработчик страниц заметок
 @rt.callback_query(F.data.startswith("notes_page:"))
-async def notes_page_handler(cl: CallbackQuery):
+async def notes_page_handler(cl: CallbackQuery, repo: Database):
     page = int(cl.data.split(":")[1])
 
-    data = await get_notes(cl.from_user.id)  
+    data = await repo.get_notes(cl.from_user.id)  
 
     await cl.message.edit_reply_markup(
         reply_markup=notes_list_kb(data, page=page)
@@ -154,11 +154,11 @@ async def notes_text(ms: Message, state: FSMContext):
 
 # Обработчик получения категории заметки 
 @rt.message(NotesState.category)
-async def category(ms: Message, state: FSMContext): 
+async def category(ms: Message, state: FSMContext, repo: Database): 
 	data = await state.get_data()
 	category = ms.text
 
-	create = await create_notes(ms.from_user.id, data["text"], category)
+	create = await repo.create_notes(ms.from_user.id, data["text"], category)
 	text = t.added_complete.format(
 		number = create["user_note_number"],
 		text = data["text"],
