@@ -85,7 +85,6 @@ class Database:
 
 	# Поиск заметок по тексту или категории 
 	async def search_notes(self, user_id: int, query: str): 
-		self._conn.row_factory = aiosqlite.Row
 		like = f"%{query}%"
 
 		cur = await self._conn.execute(
@@ -101,7 +100,6 @@ class Database:
 
 	# Статистика пользователя 
 	async def get_stats(self, user_id: int):
-		self._conn.row_factory = aiosqlite.Row
 		cur = await self._conn.execute(
 					"""
 					SELECT
@@ -132,7 +130,6 @@ class Database:
 
 	# Получение всех заметок
 	async def get_notes(self, user_id: int): 
-		self._conn.row_factory = aiosqlite.Row
 		cur = await self._conn.execute(
 			"SELECT * FROM notes WHERE user_id = ?",
 			(user_id, )
@@ -145,7 +142,6 @@ class Database:
 
 	# Получение информации о заметке 
 	async def get_note(self, id: int): 
-		self._conn.row_factory = aiosqlite.Row
 		cur = await self._conn.execute(
 			"SELECT * FROM notes WHERE id = ?",
 			(id, )
