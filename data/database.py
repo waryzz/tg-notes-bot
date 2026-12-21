@@ -145,18 +145,12 @@ class Database:
 
 	# Получение информации о заметке 
 	async def get_note(self, id: int): 
-		async with aiosqlite.connect(DB_NAME) as db: 
-			self._conn.row_factory = aiosqlite.Row
-			cur = await self._conn.execute(
-				"SELECT * FROM notes WHERE id = ?",
-				(id, )
-			)
+		self._conn.row_factory = aiosqlite.Row
+		cur = await self._conn.execute(
+			"SELECT * FROM notes WHERE id = ?",
+			(id, )
+		)
 
-			row = await cur.fetchone()
+		row = await cur.fetchone()
 
-			return row if row else None
-
-
-	# 
-	# async def edit_note(note_id: int, **kwargs):
-	# 	...
+		return row if row else None
