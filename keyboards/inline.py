@@ -181,6 +181,49 @@ def notes_kb(info: dict):
         callback_data="notes:list"
     )
 
+    builder.button(
+        text="✍️ Изменить",
+        callback_data="notes:edit"
+    )
+
     builder.adjust(2)
+
+    return builder.as_markup()
+
+
+# Кнопки изменения заметки
+def edit_kb(id: int):
+    builder = InlineKeyboardBuilder()
+
+    builder.button(
+        text="📝 Текст",
+        callback_data=f"notes_edit:text:{id}"
+    )
+
+    builder.button(
+        text="📂 Категорию",
+        callback_data=f"notes_edit:category:{id}"
+    )
+
+    builder.adjust(2)
+
+    builder.row(
+        InlineKeyboardButton(
+            text="⬅️ Назад",
+            callback_data=f"note:{id}"
+        )
+    )
+
+    return builder.as_markup()
+
+
+# Кнопка отмены 
+def cancel_kb():
+    builder = InlineKeyboardBuilder()
+
+    builder.button(
+        text="❌ Отменить",
+        callback_data="cancel"
+    )
 
     return builder.as_markup()

@@ -6,6 +6,8 @@ DB_NAME = "base.db"
 logger = logging.getLogger()
 
 class Database:
+	ALLOWED_FIELDS = {"text", "category"}
+
 	def __init__(self, db_path: str = "base.db"):
 		self._db_path = db_path
 		self._conn: aiosqlite.Connection | None = None 
@@ -150,3 +152,18 @@ class Database:
 		row = await cur.fetchone()
 
 		return row if row else None
+
+
+	# Изменение информации о заметке 
+	async def note_edit(self, id: int, **kwargs): 	
+		kwargs = {k: v for k, v in kwargs.items() if k in self.ALLOWED_FIELDS}	
+		if not kwargs: 
+			return 
+		
+		fields = ", ".join(f"{key} = ?" for key in kwargs)
+		values = list(kwargs.values())
+
+		await self._conn.execute(f"UPDATE notes SET {fields} 	WHERE id = ?", (*values, id))
+
+		logger.info(f"Были изменены параметры заметки ({id})")
+		await self._conn.commit()

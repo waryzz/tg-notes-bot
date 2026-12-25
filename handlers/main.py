@@ -6,7 +6,7 @@ from aiogram.fsm.state import State, StatesGroup
 
 
 from locales import ru as t
-from keyboards.inline import main_kb, stats_nav_kb, notes_list_kb, notes_kb
+from keyboards.inline import main_kb, stats_nav_kb, notes_list_kb, notes_kb, edit_kb, cancel_kb
 
 from data.database import Database
 
@@ -17,6 +17,9 @@ rt = Router()
 class NotesState(StatesGroup):
 	text = State()
 	category = State()
+	edit_text = State()
+	edit_category = State()
+	awaitt = State()
 
 
 # Обработчик команды /start 
@@ -61,16 +64,48 @@ async def notes(cl: CallbackQuery, state: FSMContext, repo: Database):
 		await state.set_state(NotesState.text)
 		await state.update_data(ms_id = ms.message_id)
 
+	# Отображение списка заметок
 	elif action == "list": 
 		stats = await repo.get_stats(cl.from_user.id)
 		text = t.notes_list.format(number=stats["count_notes"])
 		data = await repo.get_notes(cl.from_user.id)
 		await cl.message.edit_text(text, reply_markup=notes_list_kb(data))
+		await state.clear()
 
+	# Изменение параметров заметки 
+	elif action == "edit": 
+		data = await state.get_data()
+
+		await cl.message.edit_text(t.edit_text, reply_markup=edit_kb(data["id"]))
+
+
+# Обработчик кнопок изменения заметки 
+@rt.callback_query(F.data.startswith("notes_edit:"))
+async def edit_notes(cl: CallbackQuery, state: FSMContext, repo: Database): 
+	action = cl.data.split(":")[1]
+
+	# Изменение текста заметки
+	if action == "text": 
+		await state.set_state(NotesState.edit_text)
+		ms = await cl.message.edit_text(t.edit_note_text, reply_markup= cancel_kb())
+		await state.update_data(ms_id = ms.message_id)
+
+	# Изменение категории заметки
+	elif action == "category": 
+		await state.set_state(NotesState.edit_category)
+		ms = await cl.message.edit_text(t.edit_note_category,  reply_markup= cancel_kb())
+		await state.update_data(ms_id = ms.message_id)
+
+
+# Обработчик кнопки отмены действия 
+@rt.callback_query(F.data == "cancel")
+async def cancel_k(cl: CallbackQuery, state: FSMContext): 
+	await state.clear()
+	await cl.message.edit_text(t.main_text, reply_markup=main_kb())
 
 # Обработчик данных о заметки 
 @rt.callback_query(F.data.startswith("note:"))
-async def note_info(cl: CallbackQuery, repo: Database): 
+async def note_info(cl: CallbackQuery, repo: Database, state: FSMContext): 
 	id = cl.data.split(":")[1]
 	info = await repo.get_note(id)
 
@@ -81,6 +116,7 @@ async def note_info(cl: CallbackQuery, repo: Database):
 		date=info["created_at"]
 	)
 
+	await state.update_data(id = id)
 	await cl.message.edit_text(text, reply_markup=notes_kb(info))
 
 
@@ -170,3 +206,48 @@ async def category(ms: Message, state: FSMContext, repo: Database):
 	await ms.answer(text, reply_markup=stats_nav_kb())
 	await state.clear()
 
+
+# Получение измененного текста заметки
+@rt.message(NotesState.edit_text)
+async def state_tx_edit(ms: Message, state: FSMContext, repo: Database): 
+	text = ms.text
+	data = await state.get_data()
+
+	await repo.note_edit(data["id"], text = text)
+
+	info = await repo.get_note(data["id"])
+
+	text = t.note_info.format(
+		text = info["text"],
+		category = info["category"],
+		status = "⬜️ в работе" if info["done"] == 0 else "✅ выполнено",
+		date=info["created_at"]
+	)
+
+	await ms.bot.delete_message(ms.from_user.id, ms.message_id)
+	await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
+	await ms.answer(text, reply_markup = notes_kb(info))
+	await state.set_state(NotesState.awaitt)
+
+
+# Получение измененной категории заметки
+@rt.message(NotesState.edit_category)
+async def state_tx_edit(ms: Message, state: FSMContext, repo: Database): 
+	category = ms.text
+	data = await state.get_data()
+
+	await repo.note_edit(data["id"], category = category)
+
+	info = await repo.get_note(data["id"])
+
+	text = t.note_info.format(
+		text = info["text"],
+		category = info["category"],
+		status = "⬜️ в работе" if info["done"] == 0 else "✅ выполнено",
+		date=info["created_at"]
+	)
+
+	await ms.bot.delete_message(ms.from_user.id, ms.message_id)
+	await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
+	await ms.answer(text, reply_markup = notes_kb(info))
+	await state.set_state(NotesState.awaitt)
