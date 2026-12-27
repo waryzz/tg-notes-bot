@@ -68,7 +68,7 @@ async def edit_notes(cl: CallbackQuery, state: FSMContext, repo: Database):
 @rt.callback_query(F.data.startswith("note:"))
 async def note_info(cl: CallbackQuery, repo: Database, state: FSMContext): 
 	id = cl.data.split(":")[1]
-	info = await repo.get_note(id)
+	info = await repo.get_note(id, cl.from_user.id)
 
 	text = t.note_info.format(
 		text = info["text"],
@@ -86,12 +86,12 @@ async def note_info(cl: CallbackQuery, repo: Database, state: FSMContext):
 async def nots_nav(cl: CallbackQuery, repo: Database):
 	action = cl.data.split(":")[1]
 	id = cl.data.split(":")[2]
-	info = await repo.get_note(id)
+	info = await repo.get_note(id, cl.from_user.id)
 
 	# Перевод статуса в "выполнил"
 	if action == "completed": 
-		await repo.edit_status_notes(id, 1)
-		info = await repo.get_note(id)
+		await repo.edit_status_notes(id, 1, cl.from_user.id)
+		info = await repo.get_note(id, cl.from_user.id)
 		text = t.note_info.format(
 				text = info["text"],
 				category = info["category"],
@@ -102,8 +102,8 @@ async def nots_nav(cl: CallbackQuery, repo: Database):
 
 	# Перевод в статус "вернуть в работу"
 	elif action == "back": 
-		await repo.edit_status_notes(id, 0)
-		info = await repo.get_note(id)
+		await repo.edit_status_notes(id, 0, cl.from_user.id)
+		info = await repo.get_note(id, cl.from_user.id)
 		text = t.note_info.format(
 						text = info["text"],
 						category = info["category"],
@@ -114,7 +114,7 @@ async def nots_nav(cl: CallbackQuery, repo: Database):
 
 	# Удаление заметки 
 	elif action == "delete": 
-		await repo.delete_notes(id)
+		await repo.delete_notes(id, cl.from_user.id)
 		data = await repo.get_notes(cl.from_user.id)
 		text = t.notes_list.format(number = len(data))
 		await cl.message.edit_text(text, reply_markup=notes_list_kb(data))
@@ -174,9 +174,9 @@ async def state_tx_edit(ms: Message, state: FSMContext, repo: Database):
 	text = ms.text
 	data = await state.get_data()
 
-	await repo.note_edit(data["id"], text = text)
+	await repo.note_edit(data["id"], ms.from_user.id, text = text)
 
-	info = await repo.get_note(data["id"])
+	info = await repo.get_note(data["id"], ms.from_user.id)
 
 	text = t.note_info.format(
 		text = info["text"],
@@ -197,9 +197,9 @@ async def state_tx_edit(ms: Message, state: FSMContext, repo: Database):
 	category = ms.text
 	data = await state.get_data()
 
-	await repo.note_edit(data["id"], category = category)
+	await repo.note_edit(data["id"], ms.from_user.id, category = category)
 
-	info = await repo.get_note(data["id"])
+	info = await repo.get_note(data["id"], ms.from_user.id)
 
 	text = t.note_info.format(
 		text = info["text"],

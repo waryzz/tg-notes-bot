@@ -65,23 +65,23 @@ class Database:
 
 
 	# Изменение статуса заметки: 0 - еще в работе, 1 - выполнено 
-	async def edit_status_notes(self, id: int, status: int):
+	async def edit_status_notes(self, id: int, status: int, user_id: int):
 		await self._conn.execute(
-			"UPDATE notes SET done = ? WHERE id = ?",
-			(status, id)
+			"UPDATE notes SET done = ? WHERE id = ? AND user_id = ?",
+			(status, id, user_id)
 		)
 
 		await self._conn.commit()
 
 
 	# Удаление заметки
-	async def delete_notes(self, id: int): 
+	async def delete_notes(self, id: int, user_id: int): 
 		await self._conn.execute(
-			"DELETE FROM notes WHERE id = ?",
-			(id, )
+			"DELETE FROM notes WHERE id = ? AND user_id = ?",
+			(id, user_id)
 		)
 
-		logger.info(f"Была удалена заметка №{id}")
+		logger.info(f"Пользователь({user_id}) удалил заметку №{id}")
 		await self._conn.commit()
 
 
@@ -143,10 +143,10 @@ class Database:
 
 
 	# Получение информации о заметке 
-	async def get_note(self, id: int): 
+	async def get_note(self, note_id: int, user_id: int): 
 		cur = await self._conn.execute(
-			"SELECT * FROM notes WHERE id = ?",
-			(id, )
+			"SELECT * FROM notes WHERE id = ? AND user_id = ?",
+			(note_id, user_id)
 		)
 
 		row = await cur.fetchone()
@@ -155,7 +155,7 @@ class Database:
 
 
 	# Изменение информации о заметке 
-	async def note_edit(self, id: int, **kwargs): 	
+	async def note_edit(self, id: int, user_id: int, **kwargs): 	
 		kwargs = {k: v for k, v in kwargs.items() if k in self.ALLOWED_FIELDS}	
 		if not kwargs: 
 			return 
@@ -163,7 +163,7 @@ class Database:
 		fields = ", ".join(f"{key} = ?" for key in kwargs)
 		values = list(kwargs.values())
 
-		await self._conn.execute(f"UPDATE notes SET {fields} 	WHERE id = ?", (*values, id))
+		await self._conn.execute(f"UPDATE notes SET {fields} 	WHERE id = ? AND user_id = ?", (*values, id, user_id))
 
-		logger.info(f"Были изменены параметры заметки ({id})")
+		logger.info(f"Пользователь({user_id}) изменил параметры заметки ({id})")
 		await self._conn.commit()
