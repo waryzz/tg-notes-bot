@@ -10,8 +10,7 @@ from aiogram.client.default import DefaultBotProperties
 from data.database import Database
 from services.logger import setup_logger
 
-from handlers.main import rt as main_rt
-from handlers.search import rt as search_rt
+from handlers import router
 
 load_dotenv()
 
@@ -27,8 +26,7 @@ async def main():
 
 	dp["repo"] = repo
 
-	dp.include_router(main_rt)
-	dp.include_router(search_rt)
+	dp.include_router(router)
 
 	try:
 		await dp.start_polling(bot)
