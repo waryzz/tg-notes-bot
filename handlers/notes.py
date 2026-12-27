@@ -27,7 +27,7 @@ async def notes(cl: CallbackQuery, state: FSMContext, repo: Database):
 
 	# Создание заметки
 	if action == "add": 
-		ms = await cl.message.edit_text(t.add_notes)
+		ms = await cl.message.edit_text(t.add_notes, reply_markup=cancel_kb())
 		await state.set_state(NotesState.text)
 		await state.update_data(ms_id = ms.message_id)
 
@@ -144,7 +144,7 @@ async def notes_text(ms: Message, state: FSMContext):
 
 	await ms.bot.delete_message(ms.from_user.id, ms.message_id)
 	await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
-	ms = await ms.answer(t.category)
+	ms = await ms.answer(t.category, reply_markup=cancel_kb())
 	await state.update_data(text=text, ms_id = ms.message_id)
 	await state.set_state(NotesState.category)
 

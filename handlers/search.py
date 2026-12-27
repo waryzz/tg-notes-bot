@@ -5,7 +5,7 @@ from aiogram.fsm.state import State, StatesGroup
 
 
 from locales import ru as t
-from keyboards.inline import search_results_kb
+from keyboards.inline import search_results_kb, cancel_kb
 
 from data.database import Database
 
@@ -20,7 +20,7 @@ class SearchState(StatesGroup):
 # Обработчик кнопки "🔍 Найти" из главного меню
 @rt.callback_query(F.data == "search")
 async def search_start(cl: CallbackQuery, state: FSMContext):
-	ms = await cl.message.edit_text(t.search_prompt)
+	ms = await cl.message.edit_text(t.search_prompt, reply_markup= cancel_kb())
 	await state.set_state(SearchState.query)
 	await state.update_data(ms_id=ms.message_id)
 	await cl.answer()
