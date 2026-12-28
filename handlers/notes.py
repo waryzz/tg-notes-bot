@@ -1,7 +1,9 @@
+import logging
 from aiogram import Router, F 
 from aiogram.types import CallbackQuery, Message
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup 
+from aiogram.exceptions import TelegramBadRequest
 
 from locales import ru as t 
 from data.database import Database
@@ -9,6 +11,7 @@ from keyboards.inline import stats_nav_kb, notes_list_kb, notes_kb, edit_kb, can
 
 
 rt = Router()
+logger = logging.getLogger()
 
 
 # Состояния
@@ -144,11 +147,19 @@ async def notes_text(ms: Message, state: FSMContext):
 
 	if text is None: 
 		return await ms.answer(t.error_type_data, reply_markup=cancel_kb())
-	
-	await ms.bot.delete_message(ms.from_user.id, ms.message_id)
-	await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
-	ms = await ms.answer(t.category, reply_markup=cancel_kb())
-	await state.update_data(text=text, ms_id = ms.message_id)
+
+	try:
+		await ms.bot.delete_message(ms.chat.id, ms.message_id)
+	except TelegramBadRequest as e:
+		logger.warning(f"Не удалось удалить введённое сообщение {ms.message_id}: {e}")
+
+	try:
+		await ms.bot.delete_message(ms.chat.id, data["ms_id"])
+	except TelegramBadRequest as e:
+		logger.warning(f"Не удалось удалить сообщение-подсказку {data['ms_id']}: {e}")
+
+	prompt = await ms.answer(t.category, reply_markup=cancel_kb())
+	await state.update_data(text=text, ms_id=prompt.message_id)
 	await state.set_state(NotesState.category)
 
 
@@ -168,8 +179,16 @@ async def category(ms: Message, state: FSMContext, repo: Database):
 		category = category
 	)
 
-	await ms.bot.delete_message(ms.from_user.id, ms.message_id)
-	await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
+	try: 
+		await ms.bot.delete_message(ms.from_user.id, ms.message_id)
+	except TelegramBadRequest as e: 
+		logger.warning(f"Не удалось удалить сообщение-подсказку {data['ms_id']}: {e}")
+
+	try:
+		await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
+	except TelegramBadRequest as e: 
+		logger.warning(f"Не удалось удалить сообщение-подсказку {data['ms_id']}: {e}")
+
 	await ms.answer(text, reply_markup=stats_nav_kb())
 	await state.clear()
 
@@ -194,8 +213,16 @@ async def state_tx_edit(ms: Message, state: FSMContext, repo: Database):
 		date=info["created_at"]
 	)
 
-	await ms.bot.delete_message(ms.from_user.id, ms.message_id)
-	await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
+	try:
+		await ms.bot.delete_message(ms.from_user.id, ms.message_id)
+	except TelegramBadRequest as e: 
+		logger.warning(f"Не удалось удалить сообщение-подсказку {data['ms_id']}: {e}")
+
+	try:	
+		await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
+	except TelegramBadRequest as e: 
+		logger.warning(f"Не удалось удалить сообщение-подсказку {data['ms_id']}: {e}")
+
 	await ms.answer(text, reply_markup = notes_kb(info))
 	await state.set_state(NotesState.awaitt)
 
@@ -220,7 +247,15 @@ async def state_tx_edit(ms: Message, state: FSMContext, repo: Database):
 		date=info["created_at"]
 	)
 
-	await ms.bot.delete_message(ms.from_user.id, ms.message_id)
-	await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
+	try:
+		await ms.bot.delete_message(ms.from_user.id, ms.message_id)
+	except TelegramBadRequest as e: 
+		logger.warning(f"Не удалось удалить сообщение-подсказку {data['ms_id']}: {e}")
+
+	try:
+		await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
+	except TelegramBadRequest as e: 
+		logger.warning(f"Не удалось удалить сообщение-подсказку {data['ms_id']}: {e}")
+		
 	await ms.answer(text, reply_markup = notes_kb(info))
 	await state.set_state(NotesState.awaitt)
