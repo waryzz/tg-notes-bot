@@ -5,7 +5,7 @@ from aiogram.fsm.state import State, StatesGroup
 
 from locales import ru as t 
 from data.database import Database
-from keyboards.inline import main_kb, stats_nav_kb, notes_list_kb, notes_kb, edit_kb, cancel_kb
+from keyboards.inline import stats_nav_kb, notes_list_kb, notes_kb, edit_kb, cancel_kb
 
 
 rt = Router()
@@ -142,6 +142,9 @@ async def notes_text(ms: Message, state: FSMContext):
 	data = await state.get_data()
 	text = ms.text 
 
+	if text is None: 
+		return await ms.answer(t.error_type_data, reply_markup=cancel_kb())
+	
 	await ms.bot.delete_message(ms.from_user.id, ms.message_id)
 	await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
 	ms = await ms.answer(t.category, reply_markup=cancel_kb())
@@ -154,6 +157,9 @@ async def notes_text(ms: Message, state: FSMContext):
 async def category(ms: Message, state: FSMContext, repo: Database): 
 	data = await state.get_data()
 	category = ms.text
+
+	if category is None: 
+		return await ms.answer(t.error_type_data, reply_markup=cancel_kb())
 
 	create = await repo.create_notes(ms.from_user.id, data["text"], category)
 	text = t.added_complete.format(
@@ -173,6 +179,9 @@ async def category(ms: Message, state: FSMContext, repo: Database):
 async def state_tx_edit(ms: Message, state: FSMContext, repo: Database): 
 	text = ms.text
 	data = await state.get_data()
+
+	if text is None: 
+		return await ms.answer(t.error_type_data, reply_markup=cancel_kb())
 
 	await repo.note_edit(data["id"], ms.from_user.id, text = text)
 
@@ -196,6 +205,9 @@ async def state_tx_edit(ms: Message, state: FSMContext, repo: Database):
 async def state_tx_edit(ms: Message, state: FSMContext, repo: Database): 
 	category = ms.text
 	data = await state.get_data()
+
+	if category is None: 
+		return await ms.answer(t.error_type_data, reply_markup=cancel_kb())
 
 	await repo.note_edit(data["id"], ms.from_user.id, category = category)
 
