@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 
 from aiogram import Bot, Dispatcher
 from aiogram.enums import ParseMode
+from aiogram.utils.token import TokenValidationError
 from aiogram.client.default import DefaultBotProperties
 
 from data.database import Database
@@ -15,7 +16,16 @@ from handlers import router
 load_dotenv()
 
 dp = Dispatcher()
-bot = Bot(token=os.getenv("BOT_TOKEN"))
+
+token = os.getenv("BOT_TOKEN")
+if not token: 
+	raise SystemExit("❌ Не найден BOT_TOKEN. Добавь токен в файл .env")
+
+try:
+	bot = Bot(token=token)
+except TokenValidationError: 
+	raise SystemExit("❌ Неверный формат BOT_TOKEN. Проверь токен")
+
 default = DefaultBotProperties(parse_mode=ParseMode.HTML)
 
 logger = logging.getLogger()
@@ -32,6 +42,7 @@ async def main():
 		await dp.start_polling(bot)
 	finally: 
 		await repo.close()
+		logger.info("❌ Бот завершил свою работу")
 
 if __name__ == "__main__": 
 	setup_logger()
