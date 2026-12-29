@@ -73,6 +73,9 @@ async def note_info(cl: CallbackQuery, repo: Database, state: FSMContext):
 	id = cl.data.split(":")[1]
 	info = await repo.get_note(id, cl.from_user.id)
 
+	if info is None: 
+		return await cl.message.edit_text(t.error_none_data, reply_markup=cancel_kb())
+
 	text = t.note_info.format(
 		text = info["text"],
 		category = info["category"],
@@ -91,10 +94,20 @@ async def nots_nav(cl: CallbackQuery, repo: Database):
 	id = cl.data.split(":")[2]
 	info = await repo.get_note(id, cl.from_user.id)
 
+	if info is None: 
+		await cl.answer()
+		return await cl.message.edit_text(t.error_none_data, reply_markup=cancel_kb())
+
+
 	# Перевод статуса в "выполнил"
 	if action == "completed": 
 		await repo.edit_status_notes(id, 1, cl.from_user.id)
 		info = await repo.get_note(id, cl.from_user.id)
+		
+		if info is None: 
+			await cl.answer()
+			return await cl.message.edit_text(t.error_none_data, reply_markup=cancel_kb())
+
 		text = t.note_info.format(
 				text = info["text"],
 				category = info["category"],
@@ -107,6 +120,11 @@ async def nots_nav(cl: CallbackQuery, repo: Database):
 	elif action == "back": 
 		await repo.edit_status_notes(id, 0, cl.from_user.id)
 		info = await repo.get_note(id, cl.from_user.id)
+
+		if info is None: 
+			await cl.answer()
+			return await cl.message.edit_text(t.error_none_data, reply_markup=cancel_kb())
+		
 		text = t.note_info.format(
 						text = info["text"],
 						category = info["category"],
@@ -206,6 +224,9 @@ async def state_tx_edit(ms: Message, state: FSMContext, repo: Database):
 
 	info = await repo.get_note(data["id"], ms.from_user.id)
 
+	if info is None: 
+		return await ms.answer(t.error_none_data, reply_markup=cancel_kb())
+
 	text = t.note_info.format(
 		text = info["text"],
 		category = info["category"],
@@ -240,6 +261,9 @@ async def state_tx_edit(ms: Message, state: FSMContext, repo: Database):
 
 	info = await repo.get_note(data["id"], ms.from_user.id)
 
+	if info is None: 
+		return await ms.answer(t.error_none_data, reply_markup=cancel_kb())
+
 	text = t.note_info.format(
 		text = info["text"],
 		category = info["category"],
@@ -256,6 +280,6 @@ async def state_tx_edit(ms: Message, state: FSMContext, repo: Database):
 		await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
 	except TelegramBadRequest as e: 
 		logger.warning(f"Не удалось удалить сообщение-подсказку {data['ms_id']}: {e}")
-		
+
 	await ms.answer(text, reply_markup = notes_kb(info))
 	await state.set_state(NotesState.awaitt)

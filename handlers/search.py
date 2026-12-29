@@ -1,7 +1,9 @@
+import logging 
 from aiogram import Router, F
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message, CallbackQuery
 from aiogram.fsm.state import State, StatesGroup
+from aiogram.exceptions import TelegramBadRequest
 
 
 from locales import ru as t
@@ -11,6 +13,8 @@ from data.database import Database
 
 
 rt = Router()
+logger = logging.getLogger()
+
 
 # Состояние поиска
 class SearchState(StatesGroup):
@@ -32,9 +36,19 @@ async def search_query(ms: Message, state: FSMContext, repo: Database):
 	data = await state.get_data()
 	query = ms.text
 
-	await ms.bot.delete_message(ms.from_user.id, ms.message_id)
-	await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
+	if query is None: 
+		return await ms.answer(t.error_type_data, reply_markup=cancel_kb())
 
+	try:
+		await ms.bot.delete_message(ms.from_user.id, ms.message_id)
+	except TelegramBadRequest as e: 
+		logger.warning(f"Не удалось удалить введённое сообщение {ms.message_id}: {e}")
+
+	try:
+		await ms.bot.delete_message(ms.from_user.id, data["ms_id"])
+	except TelegramBadRequest as e: 
+		logger.warning(f"Не удалось удалить введённое сообщение {ms.message_id}: {e}")
+	
 	results = await repo.search_notes(ms.from_user.id, query)
 
 	if not results:
