@@ -2,7 +2,7 @@ from aiogram import Router, F
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message, CallbackQuery
-from aiogram.fsm.state import State, StatesGroup
+from aiogram.fsm.state import State
 
 from locales import ru as t
 from keyboards.inline import main_kb
@@ -13,7 +13,8 @@ rt = Router()
 
 # Обработчик команды /start 
 @rt.message(CommandStart())
-async def start_command(ms: Message): 
+async def start_command(ms: Message, state: FSMContext):
+	await state.clear() 
 	await ms.answer(t.main_text, reply_markup=main_kb())
 
 
