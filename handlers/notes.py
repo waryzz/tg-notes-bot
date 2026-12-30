@@ -7,7 +7,7 @@ from aiogram.exceptions import TelegramBadRequest
 
 from locales import ru as t 
 from data.database import Database
-from keyboards.inline import stats_nav_kb, notes_list_kb, notes_kb, edit_kb, cancel_kb
+from keyboards.inline import stats_nav_kb, notes_list_kb, notes_kb, edit_kb, cancel_kb, archive_list_kb
 
 
 rt = Router()
@@ -39,7 +39,8 @@ async def notes(cl: CallbackQuery, state: FSMContext, repo: Database):
 		stats = await repo.get_stats(cl.from_user.id)
 		text = t.notes_list.format(number=stats["count_notes"])
 		data = await repo.get_notes(cl.from_user.id)
-		await cl.message.edit_text(text, reply_markup=notes_list_kb(data))
+		data_storage = await repo.get_archive_note(cl.from_user.id)
+		await cl.message.edit_text(text, reply_markup=notes_list_kb(data, data_storage))
 		await state.clear()
 
 	# Изменение параметров заметки 
@@ -89,7 +90,7 @@ async def note_info(cl: CallbackQuery, repo: Database, state: FSMContext):
 
 # Обработчик команд навигации заметок 
 @rt.callback_query(F.data.startswith("nots:"))
-async def nots_nav(cl: CallbackQuery, repo: Database):
+async def nots_nav(cl: CallbackQuery, repo: Database, limit):
 	action = cl.data.split(":")[1]
 	id = cl.data.split(":")[2]
 	info = await repo.get_note(id, cl.from_user.id)
@@ -135,10 +136,11 @@ async def nots_nav(cl: CallbackQuery, repo: Database):
 
 	# Удаление заметки 
 	elif action == "delete": 
-		await repo.delete_notes(id, cl.from_user.id)
+		await repo.delete_notes(id, cl.from_user.id, "delete", limit)
 		data = await repo.get_notes(cl.from_user.id)
+		data_storage = await repo.get_archive_note(cl.from_user.id)
 		text = t.notes_list.format(number = len(data))
-		await cl.message.edit_text(text, reply_markup=notes_list_kb(data))
+		await cl.message.edit_text(text, reply_markup=notes_list_kb(data, data_storage))
 		await cl.answer("🗑 Заметка удалена!")
 
 	await cl.answer()
@@ -149,10 +151,11 @@ async def nots_nav(cl: CallbackQuery, repo: Database):
 async def notes_page_handler(cl: CallbackQuery, repo: Database):
     page = int(cl.data.split(":")[1])
 
-    data = await repo.get_notes(cl.from_user.id)  
+    data = await repo.get_notes(cl.from_user.id)
+    data_storage = await repo.get_archive_note(cl.from_user.id)
 
     await cl.message.edit_reply_markup(
-        reply_markup=notes_list_kb(data, page=page)
+        reply_markup=notes_list_kb(data, data_storage, page=page)
     )
     await cl.answer()
 

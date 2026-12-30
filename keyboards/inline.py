@@ -37,12 +37,21 @@ def stats_nav_kb():
 
 
 # Список заметок пользователя 
-def notes_list_kb(data: dict, page: int = 0):
+def notes_list_kb(data: dict, data_storage: dict, page: int = 0):
     builder = InlineKeyboardBuilder()
 
     # --- пустой список ---
     if not data:
         builder.button(text="❌ Заметок нету", callback_data="pusto")
+
+        if data_storage != 0:
+            builder.row(
+                InlineKeyboardButton(
+                    text="📁 Архив",
+                    callback_data="archive:main"
+                )
+            )
+
         builder.row(
             InlineKeyboardButton(text="⬅️ Назад", callback_data="main")
         )
@@ -57,13 +66,14 @@ def notes_list_kb(data: dict, page: int = 0):
     end   = start + NOTES_PER_PAGE
     page_notes = data[start:end]
 
-    for note in page_notes:
-        builder.button(
-            text=f"{'⬜️' if note["done"] == 0 else "✅"} {note["text"]}",
-            callback_data=f"note:{note['id']}"
-        )
-
-    builder.adjust(1)
+    for i in range(0, len(page_notes), 2):
+        row = []
+        for note in page_notes[i:i + 2]:
+            row.append(InlineKeyboardButton(
+                text=f"{'⬜️' if note['done'] == 0 else '✅'} {note['text']}",
+                callback_data=f"note:{note['id']}"
+            ))
+        builder.row(*row)
 
     # --- пагинация ---
     nav = []
@@ -89,6 +99,14 @@ def notes_list_kb(data: dict, page: int = 0):
         ))
 
     builder.row(*nav)
+
+    if data_storage != 0:
+        builder.row(
+            InlineKeyboardButton(
+                text="📁 Архив",
+                callback_data="archive:main"
+            )
+        )
 
     builder.row(
         InlineKeyboardButton(text="⬅️ Назад", callback_data="main")
@@ -225,5 +243,54 @@ def cancel_kb():
         text="❌ Отменить",
         callback_data="cancel"
     )
+
+    return builder.as_markup()
+
+
+# 
+def archive_list_kb(data: dict):
+    builder = InlineKeyboardBuilder()
+
+    if data != 0:
+        for button in data: 
+            builder.button(
+                text=f"{'⬜️' if int(button["done"]) == 0 else "✅"} {button["text"]}",
+                callback_data=f"archive:note:{button['id']}"
+            )
+
+    else: 
+        builder.button(
+            text="📭 Заметки не найдены",
+            callback_data="pusto"
+        )
+
+    builder.row(
+        InlineKeyboardButton(text="⬅️ Назад",
+        callback_data="notes:list")
+    )
+
+    return builder.as_markup()
+
+
+# 
+def archive_note_nav_kb(note_id: int): 
+    builder = InlineKeyboardBuilder()
+
+    builder.button(
+        text="♻️ Восстановить",
+        callback_data=f"archive:reset:{note_id}"
+    )
+
+    builder.button(
+        text="🗑️ Удалить",
+        callback_data=f"archive:delete:{note_id}"
+    )
+
+    builder.row(
+        InlineKeyboardButton(text="⬅️ Назад",
+        callback_data="archive:main")
+    )
+
+    builder.adjust(2)
 
     return builder.as_markup()
